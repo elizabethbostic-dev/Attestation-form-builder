@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stipend Attestation Form Builder</title>
+    <!-- Tailwind CSS for UI Layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- APP UI STYLES --- */
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden; /* Prevent body scroll, handle in containers */
+        }
+
+        .wizard-container {
+            height: 100vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .preview-container {
+            height: 100vh;
+            overflow-y: auto;
+            background-color: #525659; /* Dark background for document contrast */
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* --- DOCUMENT PAPER STYLES --- */
+        .paper {
+            background: white;
+            width: 8.5in;
+            min-height: 11in;
+            padding: 0.75in;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            margin-bottom: 2rem;
+            position: relative;
+            color: #000;
+            font-family: 'Times New Roman', Times, serif; /* Professional doc font */
+            line-height: 1.4;
+        }
+
+        .doc-header {
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .doc-title {
+            font-size: 18pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .doc-section {
+            margin-bottom: 15px;
+        }
+
+        .doc-section-title {
+            font-size: 11pt;
+            font-weight: bold;
+            background-color: #eee;
+            padding: 4px 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #333;
+        }
+
+        .doc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 10pt;
+        }
+
+        .doc-row {
+            margin-bottom: 4px;
+        }
+
+        .doc-label {
+            font-weight: bold;
+        }
+
+        .doc-list {
+            list-style-type: square;
+            padding-left: 20px;
+            font-size: 10pt;
+            margin-top: 5px;
+        }
+
+        .doc-text {
+            font-size: 10pt;
+            text-align: justify;
+            margin-bottom: 8px;
+        }
+
+        .signature-box {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            page-break-inside: avoid;
+        }
+
+        .sig-line {
+            border-top: 1px solid #000;
+            width: 100%;
+            margin-top: 40px;
+            padding-top: 5px;
+            font-size: 9pt;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+
+        /* --- PRINT STYLES --- */
+        @media print {
+            body {
+                overflow: visible;
+                background: white;
+            }
+            
+            .no-print, .wizard-container {
+                display: none !important;
+            }
+
+            .preview-container {
+                background: white;
+                padding: 0;
+                margin: 0;
+                height: auto;
+                display: block;
+                overflow: visible;
+            }
+
+            .paper {
+                box-shadow: none;
+                margin: 0;
+                padding: 0 !important; /* Let @page handle margins to avoid double padding */
+                width: 100%;
+                min-height: auto;
+                border: none;
+            }
+
+            @page {
+                size: letter;
+                margin: 0.75in; /* Standard consistent margins */
+            }
+
+            /* Typography Improvements */
+            .doc-text, .doc-list li, .doc-grid, .doc-label {
+                font-size: 11pt; /* Increased from 10pt for readability */
+                line-height: 1.5;
+                color: #000;
+            }
+
+            .doc-title {
+                font-size: 18pt;
+                margin-top: 0;
+            }
+
+            .doc-section-title {
+                /* Force background to print */
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                background-color: #eee !important;
+                border-left: 4px solid #333;
+                /* Keep header with its content */
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+
+            /* Page Break Logic */
+            .page-break {
+                display: block;
+                page-break-before: always;
+                break-before: page;
+                height: 1px;
+                margin: 0;
+            }
+
+            /* Signature Protection */
+            .signature-box {
+                page-break-inside: avoid;
+                break-inside: avoid;
+                margin-top: 0.5in;
+            }
+
+            .doc-section {
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row">
+
+    <!-- LEFT PANEL: WIZARD -->
+    <div class="w-full md:w-5/12 wizard-container bg-white border-r border-gray-200 p-6 flex flex-col no-print">
+        
+        <header class="mb-6">
+            <h1 class="text-2xl font-bold text-blue-900"><i class="fas fa-file-signature mr-2"></i>Attestation Builder</h1>
+            <p class="text-sm text-gray-500">Generate a compliant stipend agreement.</p>
+        </header>
+
+        <!-- Progress Bar -->
+        <div class="mb-6">
+            <div class="flex justify-between text-xs font-semibold text-gray-500 mb-1">
+                <span>Part. Info</span>
+                <span>Assignment</span>
+                <span>Duties</span>
+                <span>Review</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 25%"></div>
+            </div>
+        </div>
+
+        <!-- FORM STEPS -->
+        <form id="wizard-form" class="flex-grow">
+            
+            <!-- STEP 1: Participant Info -->
+            <div class="step-content" id="step-1">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">1. Participant Information</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" name="participantName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-blue-500 focus:ring-blue-500" placeholder="e.g. Jane Doe">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Role/Title</label>
+                            <input type="text" name="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="e.g. Teacher">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Department</label>
+                            <input type="text" name="department" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="e.g. Science">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" name="email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="jane.doe@example.org">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Supervisor/Lead Name</label>
+                        <input type="text" name="supervisorName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="e.g. Principal Smith">
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: Assignment Info -->
+            <div class="step-content hidden" id="step-2">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">2. Assignment Details</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Stipend Title</label>
+                        <input type="text" name="stipendTitle" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="e.g. After-School Curriculum Development">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Gross Amount ($)</label>
+                            <input type="number" name="amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="500.00">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Funding Source</label>
+                            <select name="fundingSource" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                                <option value="Operating">Operating Budget</option>
+                                <option value="Grant">Grant Funded</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div id="grant-name-container" class="hidden bg-blue-50 p-3 rounded-md border border-blue-200">
+                        <label class="block text-sm font-medium text-blue-800">Grant Name / ID</label>
+                        <input type="text" name="grantName" class="mt-1 block w-full rounded-md border-blue-300 shadow-sm p-2 border" placeholder="e.g. Title I, Part A">
+                        <p class="text-xs text-blue-600 mt-1">Selecting 'Grant Funded' adds specific compliance language.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Start Date</label>
+                            <input type="date" name="startDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">End Date</label>
+                            <input type="date" name="endDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 3: Duties -->
+            <div class="step-content hidden" id="step-3">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">3. Duties & Evidence</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Duties & Deliverables</label>
+                        <p class="text-xs text-gray-500 mb-2">Check standard requirements or add custom ones.</p>
+                        <div class="space-y-2">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="duty_attend" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm">Attend all required sessions/meetings</span>
+                            </label><br>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="duty_complete" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm">Complete assigned project deliverables</span>
+                            </label><br>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="duty_submit" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm">Submit time logs/effort certification</span>
+                            </label>
+                        </div>
+                        <label class="block text-sm font-medium text-gray-700 mt-3">Additional Duties (Free Text)</label>
+                        <textarea name="customDuties" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="- Create 3 lesson plans..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Required Documentation</label>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="doc_agenda" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm">Agendas</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="doc_signin" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm">Sign-in Sheets</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="doc_product" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm">Work Products</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="doc_receipts" class="form-checkbox text-blue-600">
+                                <span class="ml-2 text-sm">Receipts</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 4: Compliance -->
+            <div class="step-content hidden" id="step-4">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">4. Compliance & Controls</h2>
+                
+                <div class="space-y-4">
+                    <div class="bg-yellow-50 p-4 rounded-md border border-yellow-200">
+                        <h3 class="font-medium text-yellow-800 mb-2">Policy Clauses</h3>
+                        
+                        <label class="flex items-start mb-3">
+                            <input type="checkbox" name="clause_board_auth" class="mt-1 form-checkbox text-blue-600" checked>
+                            <span class="ml-2 text-sm text-gray-700"><strong>Board Authorization:</strong> Reference Board-approved compensation framework and non-guarantee of payment.</span>
+                        </label>
+
+                        <label class="flex items-start mb-3">
+                            <input type="checkbox" name="clause_repayment" class="mt-1 form-checkbox text-blue-600" checked>
+                            <span class="ml-2 text-sm text-gray-700"><strong>Repayment/Clawback:</strong> Include clause requiring repayment if duties are not fulfilled after payment is issued.</span>
+                        </label>
+
+                        <label class="flex items-start mb-3">
+                            <input type="checkbox" name="clause_audit" class="mt-1 form-checkbox text-blue-600" checked>
+                            <span class="ml-2 text-sm text-gray-700"><strong>Internal Controls:</strong> Include acknowledgement that this payment is subject to audit review.</span>
+                        </label>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
+                        <label class="flex items-center">
+                            <input type="checkbox" name="includeSupervisorPage" class="form-checkbox text-blue-600">
+                            <span class="ml-2 text-sm font-bold text-gray-800">Generate Supervisor Verification Page</span>
+                        </label>
+                        <p class="text-xs text-gray-500 ml-6 mt-1">Creates a second page for the supervisor to sign <em>after</em> work is completed.</p>
+                    </div>
+                </div>
+            </div>
+
+        </form>
+
+        <!-- Navigation Buttons -->
+        <div class="mt-6 pt-4 border-t border-gray-200 flex justify-between">
+            <button id="prevBtn" class="bg-gray-200 text-gray-700 px-4 py-2 rounded disabled:opacity-50" disabled>Back</button>
+            <button id="nextBtn" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">Next</button>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL: PREVIEW -->
+    <div class="w-full md:w-7/12 preview-container">
+        
+        <!-- Toolbar -->
+        <div class="fixed top-4 right-8 bg-white shadow-lg rounded-full px-4 py-2 flex gap-3 z-50 no-print">
+            <button onclick="copyToClipboard()" class="text-gray-600 hover:text-blue-600 text-sm font-medium" title="Copy Text">
+                <i class="fas fa-copy"></i> Copy
+            </button>
+            <div class="w-px bg-gray-300 h-5 my-auto"></div>
+            <button onclick="window.print()" class="text-blue-600 hover:text-blue-800 text-sm font-medium font-bold" title="Print to PDF">
+                <i class="fas fa-print"></i> Print / Save PDF
+            </button>
+        </div>
+
+        <!-- The Document (Render Target) -->
+        <div id="document-render" class="paper">
+            <!-- Content will be injected here by JS -->
+            <div class="text-center text-gray-400 mt-20">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p class="mt-2">Generating Preview...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let currentStep = 1;
+        const totalSteps = 4;
+        
+        // Default Data State
+        const formData = {
+            participantName: '',
+            role: '',
+            department: '',
+            email: '',
+            supervisorName: '',
+            stipendTitle: '',
+            amount: '',
+            fundingSource: 'Operating',
+            grantName: '',
+            startDate: '',
+            endDate: '',
+            // Duties
+            duty_attend: true,
+            duty_complete: true,
+            duty_submit: true,
+            customDuties: '',
+            // Docs
+            doc_agenda: true,
+            doc_signin: true,
+            doc_product: true,
+            doc_receipts: false,
+            // Compliance
+            clause_board_auth: true,
+            clause_repayment: true,
+            clause_audit: true,
+            includeSupervisorPage: false
+        };
+
+        // --- DOM ELEMENTS ---
+        const form = document.getElementById('wizard-form');
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const progressBar = document.getElementById('progress-bar');
+        const renderTarget = document.getElementById('document-render');
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPreview();
+            setupEventListeners();
+        });
+
+        // --- EVENT LISTENERS ---
+        function setupEventListeners() {
+            // Input changes
+            form.querySelectorAll('input, select, textarea').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const { name, type, value, checked } = e.target;
+                    formData[name] = type === 'checkbox' ? checked : value;
+                    
+                    // Logic for Grant Field visibility
+                    if (name === 'fundingSource') {
+                        const grantContainer = document.getElementById('grant-name-container');
+                        if (value === 'Grant') {
+                            grantContainer.classList.remove('hidden');
+                        } else {
+                            grantContainer.classList.add('hidden');
+                            formData.grantName = ''; // Clear if hidden
+                        }
+                    }
+                    
+                    renderPreview();
+                });
+            });
+
+            // Navigation
+            nextBtn.addEventListener('click', () => changeStep(1));
+            prevBtn.addEventListener('click', () => changeStep(-1));
+        }
+
+        // --- NAVIGATION LOGIC ---
+        function changeStep(direction) {
+            // Hide current
+            document.getElementById(`step-${currentStep}`).classList.add('hidden');
+            
+            currentStep += direction;
+
+            // Clamp
+            if (currentStep < 1) currentStep = 1;
+            if (currentStep > totalSteps) currentStep = totalSteps;
+
+            // Show new
+            document.getElementById(`step-${currentStep}`).classList.remove('hidden');
+
+            // Update UI
+            prevBtn.disabled = currentStep === 1;
+            nextBtn.innerHTML = currentStep === totalSteps ? 'Finish' : 'Next';
+            if (currentStep === totalSteps && direction === 1) {
+                // Could add logic here to highlight Print button
+            }
+
+            // Progress Bar
+            progressBar.style.width = `${(currentStep / totalSteps) * 100}%`;
+        }
+
+        // --- HELPERS ---
+        function formatDate(dateStr) {
+            if (!dateStr) return "__________";
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateStr).toLocaleDateString(undefined, options);
+        }
+
+        function formatCurrency(amount) {
+            if (!amount) return "$______";
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+
+        function generateDocID() {
+            const now = new Date();
+            return `ATT-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}-${Math.floor(Math.random()*10000)}`;
+        }
+
+        // --- TEMPLATE GENERATION ---
+        function renderPreview() {
+            const docId = generateDocID();
+            const now = new Date().toLocaleString();
+
+            // 1. Build Duties List
+            let dutiesHTML = '';
+            if (formData.duty_attend) dutiesHTML += `<li>Attend and actively participate in all scheduled meetings, professional development sessions, and planning events required for this assignment.</li>`;
+            if (formData.duty_complete) dutiesHTML += `<li>Complete and submit all required deliverables and work products to the satisfaction of the program lead/supervisor by the specified deadlines.</li>`;
+            if (formData.duty_submit) dutiesHTML += `<li>Submit accurate, timely time and effort logs (or equivalent certification) documenting work performed outside of contract hours.</li>`;
+            if (formData.customDuties) {
+                // Split newlines into list items
+                const lines = formData.customDuties.split('\n');
+                lines.forEach(line => {
+                    if(line.trim()) dutiesHTML += `<li>${line.trim()}</li>`;
+                });
+            }
+
+            // 2. Build Documentation List
+            let docsHTML = [];
+            if (formData.doc_agenda) docsHTML.push("Agendas");
+            if (formData.doc_signin) docsHTML.push("Sign-in Sheets");
+            if (formData.doc_product) docsHTML.push("Work Samples/Deliverables");
+            if (formData.doc_receipts) docsHTML.push("Receipts");
+            const docsString = docsHTML.length > 0 ? docsHTML.join(', ') : "As requested by supervisor";
+
+            // 3. Compliance Blocks
+            let boardAuthClause = '';
+            if (formData.clause_board_auth) {
+                boardAuthClause = `
+                <div class="doc-text">
+                    <strong>Authorization Framework:</strong> 
+                    This assignment is authorized pursuant to the organization's Board-approved compensation manual or framework. 
+                    Authorization of this stipend does not constitute a guarantee of payment; disbursement is strictly contingent upon the satisfactory completion of the assignment-specific duties and deliverables outlined in this agreement.
+                </div>`;
+            }
+
+            let fundingClause = '';
+            if (formData.fundingSource === 'Grant') {
+                fundingClause = `
+                <div class="doc-text">
+                    <strong>Grant Funding Requirements:</strong> This stipend is funded by restricted grant funds <em>(${formData.grantName || '[Grant Name]'})</em>. 
+                    Expenditures must be allowable, reasonable, and allocable under applicable grant guidelines. 
+                    Payment is strictly contingent upon the availability of funds and the participant's full compliance with grant-specific deliverables. 
+                    Failure to provide required documentation (e.g., time and effort logs) creates an unallowable cost and will result in non-payment.
+                </div>`;
+            }
+
+            let repaymentClause = '';
+            if (formData.clause_repayment) {
+                repaymentClause = `
+                <div class="doc-text">
+                    <strong>Condition of Payment & Recovery:</strong> 
+                    This stipend is supplemental compensation and is not part of the participant's base contract. Payment is conditional upon the satisfactory completion of all outlined duties. 
+                    The organization reserves the right to withhold payment, prorate the amount based on actual completion, or require repayment of previously disbursed funds if duties are not fulfilled or if the participant separates from the assignment prior to completion.
+                </div>`;
+            }
+
+            let auditClause = '';
+            if (formData.clause_audit) {
+                auditClause = `
+                <div class="doc-text">
+                    <strong>Audit & Internal Controls:</strong> 
+                    I acknowledge that this payment is subject to internal and external audit scrutiny. I certify that the work performed for this stipend was conducted outside of my regular contract hours and that I have not received compensation from any other source for the specific time and effort devoted to these duties (prohibition on dual compensation).
+                </div>`;
+            }
+
+            // 4. HTML Assembly
+            const html = `
+                <div class="doc-header">
+                    <div class="flex justify-between items-end">
+                        <div>
+                            <div class="text-xs text-gray-500">Document ID: ${docId}</div>
+                            <div class="text-xs text-gray-500">Generated: ${now}</div>
+                        </div>
+                        <div class="doc-title">Stipend Attestation Form</div>
+                        <div style="width: 100px;"></div> <!-- Spacer for balance -->
+                    </div>
+                </div>
+
+                <!-- Section 1: Assignment Info -->
+                <div class="doc-section">
+                    <div class="doc-section-title">SECTION 1: ASSIGNMENT DETAILS</div>
+                    <div class="doc-grid">
+                        <div class="doc-row"><span class="doc-label">Participant Name:</span> ${formData.participantName || '_________________'}</div>
+                        <div class="doc-row"><span class="doc-label">Role/Title:</span> ${formData.role || '_________________'}</div>
+                        <div class="doc-row"><span class="doc-label">Department:</span> ${formData.department || '_________________'}</div>
+                        <div class="doc-row"><span class="doc-label">Email:</span> ${formData.email || '_________________'}</div>
+                        
+                        <div class="doc-row mt-2"><span class="doc-label">Stipend Title:</span> ${formData.stipendTitle || '_________________'}</div>
+                        <div class="doc-row mt-2"><span class="doc-label">Gross Amount:</span> ${formatCurrency(formData.amount)}</div>
+                        <div class="doc-row"><span class="doc-label">Funding Source:</span> ${formData.fundingSource} ${formData.fundingSource === 'Grant' ? `(${formData.grantName})` : ''}</div>
+                        <div class="doc-row"><span class="doc-label">Date Range:</span> ${formatDate(formData.startDate)} to ${formatDate(formData.endDate)}</div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Scope -->
+                <div class="doc-section">
+                    <div class="doc-section-title">SECTION 2: SCOPE OF WORK & DELIVERABLES</div>
+                    <div class="doc-text">
+                        The participant agrees to complete the following duties outside of contract hours. Payment is contingent upon completion of these duties:
+                    </div>
+                    <ul class="doc-list">
+                        ${dutiesHTML || '<li>No duties specified.</li>'}
+                    </ul>
+                    <div class="doc-text mt-2">
+                        <strong>Required Evidence:</strong> ${docsString}.
+                    </div>
+                </div>
+
+                <!-- Section 3: Terms -->
+                <div class="doc-section">
+                    <div class="doc-section-title">SECTION 3: TERMS & ATTESTATION</div>
+                    ${boardAuthClause}
+                    ${fundingClause}
+                    ${repaymentClause}
+                    ${auditClause}
+                    <div class="doc-text mt-2">
+                        <strong>Certification:</strong> I attest that the information provided herein is true and accurate. I have read and understand the scope of work and compliance requirements. I accept the terms of this assignment, including the conditions for payment and potential recoupment of funds.
+                    </div>
+                </div>
+
+                <!-- Signatures -->
+                <div class="signature-box">
+                    <div style="width: 45%;">
+                        <div class="sig-line">Participant Signature</div>
+                    </div>
+                    <div style="width: 30%;">
+                        <div class="sig-line">Date</div>
+                    </div>
+                </div>
+                <div class="signature-box" style="margin-top:10px">
+                    <div style="width: 45%;">
+                        <div class="sig-line">Supervisor/Program Lead Signature</div>
+                    </div>
+                    <div style="width: 30%;">
+                        <div class="sig-line">Date</div>
+                    </div>
+                </div>
+
+                <!-- OPTIONAL SUPERVISOR PAGE -->
+                ${formData.includeSupervisorPage ? `
+                    <div class="page-break"></div>
+                    <div class="doc-header mt-10">
+                        <div class="doc-title">COMPLETION VERIFICATION</div>
+                        <div class="text-center text-sm text-gray-500">To be completed by Supervisor after assignment ends</div>
+                    </div>
+
+                    <div class="doc-section">
+                        <div class="doc-grid">
+                            <div class="doc-row"><span class="doc-label">Participant:</span> ${formData.participantName}</div>
+                            <div class="doc-row"><span class="doc-label">Stipend:</span> ${formData.stipendTitle}</div>
+                        </div>
+                    </div>
+
+                    <div class="doc-section">
+                        <div class="doc-section-title">SUPERVISOR ATTESTATION</div>
+                        <div class="doc-text">
+                            I certify that I have reviewed the work of the participant named above. The participant has satisfactorily completed all duties, deliverables, and time requirements associated with this stipend assignment in accordance with the program goals.
+                        </div>
+                        <ul class="doc-list">
+                            <li>All required deliverables have been received and reviewed for quality and completion.</li>
+                            <li>Supporting documentation (agendas, sign-in sheets, logs) is on file and sufficient for audit purposes.</li>
+                            <li>The final payment amount of <strong>${formatCurrency(formData.amount)}</strong> is authorized.</li>
+                        </ul>
+                    </div>
+
+                    <div class="signature-box" style="margin-top: 60px;">
+                        <div style="width: 45%;">
+                            <div class="sig-line">Supervisor Signature</div>
+                        </div>
+                        <div style="width: 30%;">
+                            <div class="sig-line">Date</div>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+
+            renderTarget.innerHTML = html;
+        }
+
+        function copyToClipboard() {
+            const range = document.createRange();
+            range.selectNode(document.getElementById("document-render"));
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand("copy");
+            window.getSelection().removeAllRanges();
+            alert("Document text copied to clipboard!");
+        }
+    </script>
+</body>
+</html>
